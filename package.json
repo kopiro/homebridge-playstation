@@ -31,6 +31,7 @@
   },
   "main": "dist/index.js",
   "scripts": {
+    "test": "node --test",
     "lint": "eslint src/**.ts --max-warnings=0",
     "watch": "npm run build && npm link && nodemon",
     "build": "rimraf ./dist && tsc",
@@ -43,7 +44,7 @@
     "homebridge-plugin"
   ],
   "dependencies": {
-    "playactor": "^0.4.1"
+    "playactor": "^0.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.5.4",
