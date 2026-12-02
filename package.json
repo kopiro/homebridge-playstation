@@ -1,7 +1,7 @@
 {
   "displayName": "Playstation",
   "name": "homebridge-playstation",
-  "version": "1.7.7",
+  "version": "1.7.8",
   "description": "Playstation integration for Homebridge",
   "license": "ISC",
   "repository": {
