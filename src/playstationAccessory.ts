@@ -7,6 +7,7 @@ import {
   Service,
 } from "homebridge";
 import { Device } from "playactor/dist/device";
+import { ConnectionIntent } from "playactor/dist/device/model";
 import {
   DeviceStatus,
   IDiscoveredDevice,
@@ -240,21 +241,24 @@ export class PlaystationAccessory {
           return;
         }
 
-        this.log.debug(`Opening connection...`);
-        const connection = await device.openConnection();
-
         if (value) {
           this.log.debug(`Waking device...`);
           await device.wake();
         } else {
-          this.log.debug(`Standby device...`);
-          await connection.standby();
+          this.log.debug(`Opening standby connection...`);
+          const connection = await device.openConnection({
+            intent: ConnectionIntent.STANDBY,
+          });
+
+          try {
+            this.log.debug(`Standby device...`);
+            await connection.standby();
+          } finally {
+            this.log.debug(`Closing connection...`);
+            await connection.close();
+            this.log.debug(`Connection closed`);
+          }
         }
-
-        this.log.debug(`Closing connection...`);
-        await connection.close();
-
-        this.log.debug(`Connection closed`);
       })
       .catch((err) => {
         this.log.error((err as Error).message);
