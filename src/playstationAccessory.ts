@@ -307,12 +307,16 @@ export class PlaystationAccessory {
         this.log.debug(`Starting title ${requestedTitle} ...`);
         const connection = await device.openConnection();
 
-        await connection.startTitleId?.(requestedTitle);
-
-        this.log.debug(`Closing connection...`);
-        await connection.close();
-
-        this.log.debug(`Connection closed`);
+        try {
+          await connection.startTitleId?.(requestedTitle);
+        } catch (err) {
+          // Keep the launch error visible even if closing also fails.
+          this.log.error((err as Error).message);
+        } finally {
+          this.log.debug(`Closing connection...`);
+          await connection.close();
+          this.log.debug(`Connection closed`);
+        }
       })
       .catch((err) => {
         this.log.error((err as Error).message);

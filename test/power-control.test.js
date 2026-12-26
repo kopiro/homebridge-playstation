@@ -10,6 +10,11 @@ function createHarness(status, failures = {}) {
   const errors = [];
 
   const connection = {
+    async startTitleId(id) {
+      calls.push(["startTitleId", id]);
+      if (failures.startTitleId) throw failures.startTitleId;
+    },
+
     async standby() {
       calls.push(["standby"]);
       if (failures.standby) {
@@ -84,7 +89,14 @@ function createHarness(status, failures = {}) {
     await completion;
   }
 
-  return { accessory, calls, errors, request };
+  async function requestTitle() {
+    accessory.deviceInformation.extras = {};
+    accessory.titleIDs = ["CUSAXXXXXX", "CUSA12345"];
+    await accessory.setTitleSwitchState(1);
+    await completion;
+  }
+
+  return { accessory, calls, errors, request, requestTitle };
 }
 
 test("wake does not open a Remote Play connection",
@@ -192,3 +204,29 @@ test("failed standby releases command and polling locks",
     assert.deepEqual(h.errors, ["standby failed"]);
   }
 );
+
+for (const [scenario, failures, expectedErrors] of [
+  ["success", {}, []],
+  ["launch failure", { startTitleId: new Error("launch failed") }, ["launch failed"]],
+  [
+    "launch and close failures",
+    { startTitleId: new Error("launch failed"), close: new Error("close failed") },
+    ["launch failed", "close failed"],
+  ],
+]) {
+  test(`title switch closes once and releases locks on ${scenario}`,
+    { timeout: 5000 }, async () => {
+      const h = createHarness(DeviceStatus.AWAKE, failures);
+      await h.requestTitle();
+
+      assert.deepEqual(h.calls, [
+        ["openConnection"],
+        ["startTitleId", "CUSA12345"],
+        ["close"],
+      ]);
+      assert.deepEqual(h.errors, expectedErrors);
+      assert.equal(h.accessory.lockSetOn, false);
+      assert.equal(h.accessory.lockUpdate, false);
+    }
+  );
+}
